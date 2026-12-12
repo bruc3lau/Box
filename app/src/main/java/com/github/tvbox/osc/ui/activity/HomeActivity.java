@@ -155,7 +155,7 @@ public class HomeActivity extends BaseActivity {
 
     // takagen99: Added to allow read string
     public static Resources getRes() {
-        return res;
+        return res != null ? res : App.getInstance().getResources();
     }
 
     private void initView() {
