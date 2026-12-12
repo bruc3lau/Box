@@ -51,6 +51,7 @@ public class DanmuSettingDialog extends BaseDialog {
         setAdapter(R.id.trv_onoff,new ButtonAdapter.SelectDialogInterface<Boolean>() {
             @Override
             public void click(Boolean value, int pos) {
+                HawkUtils.setDanmuOpen(value);
                 if(value){
                     danmakuView.show();
                 }else{

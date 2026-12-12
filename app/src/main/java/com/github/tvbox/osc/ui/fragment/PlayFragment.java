@@ -1043,14 +1043,13 @@ public class PlayFragment extends BaseLazyFragment {
     private void checkDanmu(String danmu) {
         danmuText = danmu;
         mDanmuView.release();
-        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !HawkUtils.getDanmuOpen() ? View.GONE : View.VISIBLE);
+        boolean danmuOpen = HawkUtils.getDanmuOpen();
+        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !danmuOpen ? View.GONE : View.VISIBLE);
         if (TextUtils.isEmpty(danmuText)
-                || !HawkUtils.getDanmuOpen()
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && mActivity.isInPictureInPictureMode())) return;
-        if (!danmuText.isEmpty()) {
-            mController.setHasDanmu(true);
-            setDanmuViewSettings(true);
-        }
+        // 默认关闭弹幕时仍准备数据与设置入口，用户可在弹幕设置中手动开启
+        mController.setHasDanmu(true);
+        setDanmuViewSettings(true);
     }
 
     public void setData(Bundle bundle) {
