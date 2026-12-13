@@ -841,7 +841,9 @@ public class HomeActivity extends BaseActivity {
     protected void onDestroy() {
         super.onDestroy();
         EventBus.getDefault().unregister(this);
-        AppManager.getInstance().appExit(0);
+        // 不要在 onDestroy 中杀进程：主页被销毁（切到设置/播放、系统回收等）时
+        // 会连带杀死刚打开的子 Activity，表现为"进设置/播放就闪退"。
+        // 真正的退出由 doExit() 双击返回独立处理。
         ControlManager.get().stopServer();
     }
 
