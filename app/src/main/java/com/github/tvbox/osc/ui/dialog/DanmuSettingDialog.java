@@ -54,6 +54,8 @@ public class DanmuSettingDialog extends BaseDialog {
                 HawkUtils.setDanmuOpen(value);
                 if(value){
                     danmakuView.show();
+                    // 关闭期间没有预加载弹幕数据，开启时触发一次加载
+                    EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_SET_DANMU_SETTINGS, true));
                 }else{
                     danmakuView.hide();
                 }

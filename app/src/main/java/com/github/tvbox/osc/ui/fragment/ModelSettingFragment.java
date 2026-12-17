@@ -34,6 +34,7 @@ import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.ui.dialog.XWalkInitDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.HawkUtils;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.github.tvbox.osc.util.OkGoHelper;
 import com.github.tvbox.osc.util.PlayerHelper;
@@ -77,6 +78,7 @@ public class ModelSettingFragment extends BaseLazyFragment {
     private TextView tvScale;
     private TextView tvPlay;
     private TextView tvVideoPurifyText;
+    private TextView tvDanmuText;
 
     // System Section
     private TextView tvLocale;
@@ -126,6 +128,8 @@ public class ModelSettingFragment extends BaseLazyFragment {
         tvPlay.setText(PlayerHelper.getPlayerName(Hawk.get(HawkConfig.PLAY_TYPE, 0)));
         tvVideoPurifyText = findViewById(R.id.tvVideoPurifyText);
         tvVideoPurifyText.setText(Hawk.get(HawkConfig.VIDEO_PURIFY, true) ? "开启" : "关闭");
+        tvDanmuText = findViewById(R.id.tvDanmuText);
+        tvDanmuText.setText(HawkUtils.getDanmuOpen() ? "开启" : "关闭");
         // System Section
         tvLocale = findViewById(R.id.tvLocale);
         tvLocale.setText(getLocaleView(Hawk.get(HawkConfig.HOME_LOCALE, 0)));
@@ -500,6 +504,13 @@ public class ModelSettingFragment extends BaseLazyFragment {
             FastClickCheckUtil.check(v);
             Hawk.put(HawkConfig.VIDEO_PURIFY, !Hawk.get(HawkConfig.VIDEO_PURIFY, true));
             tvVideoPurifyText.setText(Hawk.get(HawkConfig.VIDEO_PURIFY, true) ? "开启" : "关闭");
+        });
+
+        // toggle danmaku -------------------------------------
+        findViewById(R.id.llDanmu).setOnClickListener(v -> {
+            FastClickCheckUtil.check(v);
+            HawkUtils.setDanmuOpen(!HawkUtils.getDanmuOpen());
+            tvDanmuText.setText(HawkUtils.getDanmuOpen() ? "开启" : "关闭");
         });
 
         // 3. SYSTEM Configuration -------------------------------------------------------------- //

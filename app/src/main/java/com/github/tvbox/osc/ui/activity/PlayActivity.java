@@ -1055,11 +1055,15 @@ public class PlayActivity extends BaseActivity {
     private void checkDanmu(String danmu) {
         danmuText = danmu;
         mDanmuView.release();
-        boolean danmuOpen = HawkUtils.getDanmuOpen();
-        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !danmuOpen ? View.GONE : View.VISIBLE);
+        mDanmuView.setVisibility(View.GONE);
+        // 弹幕未开启时不加载弹幕数据（Parser 会发起网络请求），播放页也不显示弹幕设置入口
+        if (!HawkUtils.getDanmuOpen()) {
+            mController.setHasDanmu(false);
+            return;
+        }
         if (TextUtils.isEmpty(danmuText)
                 || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode())) return;
-        // 默认关闭弹幕时仍准备数据与设置入口，用户可在弹幕设置中手动开启
+        mDanmuView.setVisibility(View.VISIBLE);
         mController.setHasDanmu(true);
         setDanmuViewSettings(true);
     }
