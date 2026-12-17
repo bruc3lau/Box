@@ -134,6 +134,45 @@ public class IjkMediaCodecInfo {
         return sKnownCodecList;
     }
 
+    /**
+     * 根据解码器名称给出优先级。抽成纯方法便于单元测试，不依赖 Android 运行时。
+     *
+     * Android 10+ 使用 Codec2 架构，硬件解码器名字以 "c2." 开头（如
+     * c2.amlogic.hevc.decoder）。原逻辑只认 "omx." 前缀，导致所有 Codec2 解码器
+     * 被判为 RANK_NON_STANDARD(100)，反而低于 Google 软解(200)，最终 best codec
+     * 因低于 RANK_LAST_CHANCE(600) 被拒，硬解失败并回退 FFmpeg 软解。
+     */
+    public static int rankForCodecName(String name) {
+        if (name == null || name.length() == 0)
+            return RANK_NO_SENSE;
+        name = name.toLowerCase(Locale.US);
+        if (name.startsWith("c2.")) {
+            // 安全解码器仅用于 DRM，普通播放不要选中
+            if (name.endsWith(".secure"))
+                return RANK_SECURE;
+            //厂商/Google 自带的软件解码器实现
+            if (name.contains(".android.") || name.contains("google")
+                    || name.contains("software") || name.endsWith(".sw"))
+                return RANK_SOFTWARE;
+            // 已知 SoC 厂商的 Codec2 硬件解码器，信任并优先
+            if (name.startsWith("c2.amlogic.") || name.startsWith("c2.qcom.")
+                    || name.startsWith("c2.mtk.") || name.startsWith("c2.exynos.")
+                    || name.startsWith("c2.rockchip.") || name.startsWith("c2.hisilicon."))
+                return RANK_TESTED;
+            // 其它未知 Codec2 解码器，给可接受等级（高于门槛，可被选中）
+            return RANK_ACCEPTABLE;
+        }
+        if (!name.startsWith("omx."))
+            return RANK_NON_STANDARD;
+        if (name.startsWith("omx.pv")) return RANK_SOFTWARE;
+        if (name.startsWith("omx.google.")) return RANK_SOFTWARE;
+        if (name.startsWith("omx.ffmpeg.")) return RANK_SOFTWARE;
+        if (name.startsWith("omx.k3.ffmpeg.")) return RANK_SOFTWARE;
+        if (name.startsWith("omx.avcodec.")) return RANK_SOFTWARE;
+        if (name.startsWith("omx.ittiam.")) return RANK_NO_SENSE;
+        return -1; // 需查 knownCodecList 或 capabilities，交给调用方处理
+    }
+
     @TargetApi(Build.VERSION_CODES.JELLY_BEAN)
     public static IjkMediaCodecInfo setupCandidate(MediaCodecInfo codecInfo,
             String mimeType) {
@@ -146,23 +185,18 @@ public class IjkMediaCodecInfo {
             return null;
 
         name = name.toLowerCase(Locale.US);
+        // 先走纯方法判定；返回 -1 表示需要旧逻辑（查表 / capabilities）
+        int pureRank = rankForCodecName(name);
+        if (pureRank >= 0) {
+            IjkMediaCodecInfo candidate = new IjkMediaCodecInfo();
+            candidate.mCodecInfo = codecInfo;
+            candidate.mRank = pureRank;
+            candidate.mMimeType = mimeType;
+            return candidate;
+        }
+
         int rank = RANK_NO_SENSE;
-        if (!name.startsWith("omx.")) {
-            rank = RANK_NON_STANDARD;
-        } else if (name.startsWith("omx.pv")) {
-            rank = RANK_SOFTWARE;
-        } else if (name.startsWith("omx.google.")) {
-            rank = RANK_SOFTWARE;
-        } else if (name.startsWith("omx.ffmpeg.")) {
-            rank = RANK_SOFTWARE;
-        } else if (name.startsWith("omx.k3.ffmpeg.")) {
-            rank = RANK_SOFTWARE;
-        } else if (name.startsWith("omx.avcodec.")) {
-            rank = RANK_SOFTWARE;
-        } else if (name.startsWith("omx.ittiam.")) {
-            // unknown codec in qualcomm SoC
-            rank = RANK_NO_SENSE;
-        } else if (name.startsWith("omx.mtk.")) {
+        if (name.startsWith("omx.mtk.")) {
             // 1. MTK only works on 4.3 and above
             // 2. MTK works on MIUI 6 (4.2.1)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR2)
