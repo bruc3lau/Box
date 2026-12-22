@@ -1339,12 +1339,31 @@ public class VodController extends BaseController {
         setPlaySpeed(speed);
     }
 
+    private final Runnable mSpeedAlignRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isInPlaybackState() && mControlWrapper.isPlaying()) {
+                // 触发一次同位置 seek，重置 ijk 硬解的 PTS 与音频时钟起点
+                long pos = mControlWrapper.getCurrentPosition();
+                android.util.Log.d("SpeedAlign", "seekTo=" + pos + " speed=" + mControlWrapper.getSpeed());
+                mControlWrapper.seekTo(pos);
+            }
+        }
+    };
+
     void setPlaySpeed(float value) {
         try {
+            float oldSpeed = (float) mPlayerConfig.optDouble("sp", 1.0f);
             mPlayerConfig.put("sp", value);
             updatePlayerCfgView();
             listener.updatePlayerCfg();
             mControlWrapper.setSpeed(value);
+            // ijk 倍速只加速 AudioTrack，硬解视频仍按原始 PTS 送显，
+            // 切换倍速后对齐一次音视频起点，避免声画逐渐错位
+            if (mControlWrapper.isPlaying() && Math.abs(oldSpeed - value) > 0.001f) {
+                mHandler.removeCallbacks(mSpeedAlignRunnable);
+                mHandler.postDelayed(mSpeedAlignRunnable, 150);
+            }
         } catch (JSONException err) {
             err.printStackTrace();
         }
