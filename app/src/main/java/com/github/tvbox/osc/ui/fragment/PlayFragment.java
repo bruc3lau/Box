@@ -1075,19 +1075,9 @@ public class PlayFragment extends BaseLazyFragment {
         }
         try {
             if (!mVodPlayerCfg.has("pl")) {
-                int playType = Hawk.get(HawkConfig.PLAY_TYPE, 1);
-                boolean configurationFile = HawkUtils.getVodPlayerPreferredConfigurationFile();
-                int playerType = sourceBean.getPlayerType();
-                if (configurationFile && playerType != -1) {
-                    playType = playerType;
-                }
-                mVodPlayerCfg.put("pl", playType);
-            } else {
-//                boolean configurationFile = HawkUtils.getVodPlayerPreferredConfigurationFile();
-//                if (!configurationFile) {
-//                    int playType = Hawk.get(HawkConfig.PLAY_TYPE, 0);
-//                    mVodPlayerCfg.put("pl", playType);
-//                }
+                // 始终以用户在设置页选择的全局播放器为准，不让源配置里的 playerType 自动覆盖；
+                // 用户主动在播放页选择播放器时 mVodPlayerCfg 已含 "pl"，此处不会改动
+                mVodPlayerCfg.put("pl", Hawk.get(HawkConfig.PLAY_TYPE, 0));
             }
             if (!mVodPlayerCfg.has("pr")) {
                 mVodPlayerCfg.put("pr", Hawk.get(HawkConfig.PLAY_RENDER, 0));
@@ -1242,7 +1232,8 @@ public class PlayFragment extends BaseLazyFragment {
     private int autoRetryCount = 0;
 
     boolean autoRetry() {
-        switchPlayer();
+        // 播放失败时只重试当前播放器或备用解析线路，不自动切换内核；
+        // 播放器由用户在设置页或播放页手动选择，避免覆盖默认的系统播放器
         if (loadFoundVideoUrls != null && loadFoundVideoUrls.size() > 0) {
             autoRetryFromLoadFoundVideoUrls();
             return true;
@@ -1254,18 +1245,6 @@ public class PlayFragment extends BaseLazyFragment {
         } else {
             autoRetryCount = 0;
             return false;
-        }
-    }
-
-    void switchPlayer() {
-        try {
-            int playerType = mVodPlayerCfg.getInt("pl") == 1 ? 2 : 1;
-            mVodPlayerCfg.put("pl", playerType);
-            mController.setPlayerConfig(mVodPlayerCfg);
-            mVodInfo.playerCfg = mVodPlayerCfg.toString();
-            EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_REFRESH, mVodPlayerCfg));
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
